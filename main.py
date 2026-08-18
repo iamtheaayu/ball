@@ -239,7 +239,7 @@ while running:
             if s_player.hit_screen_edge():
                 s_game_over = True
 
-            s_spawn_timer += 10
+            s_spawn_timer += 5
             current_interval = max(15, s_spawn_interval - int(elapsed))  # ramps up difficulty
             if s_spawn_timer >= current_interval:
                 s_spawn_timer = 0
