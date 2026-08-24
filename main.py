@@ -13,6 +13,7 @@ timer_font = pygame.font.SysFont(None, 50)
 # ---------------- STATES ----------------
 STATE_HOME = "home"
 STATE_SURVIVAL = "survival"
+STATE_LEVEL_SELECT = "level_select"
 STATE_LEVELS = "levels"
 
 state = STATE_HOME
@@ -30,7 +31,7 @@ class Player():
         self.radius = 15
 
     def kick(self, mouse_pos):
-        dx = self.x - mouse_pos[0]
+        dx = self.x - mouse_pos[0]# mouse pos 0 is gets the x posistion of the mouse from pygame and 1 get the y pos
         dy = self.y - mouse_pos[1]
         dist = (dx ** 2 + dy ** 2) ** 0.5
         if dist > 0:
@@ -108,12 +109,9 @@ class Projectile():
 
 
 # ---------------- MAZE (Levels mode) ----------------
-def build_maze():
+def build_maze1():
     w = 20
     walls = [
-        pygame.Rect(0, 100, WIDTH * 0.6, w),
-        pygame.Rect(WIDTH * 0.4, 100, w, 250),
-        pygame.Rect(WIDTH * 0.4, 350, WIDTH * 0.4, w),
         pygame.Rect(WIDTH * 0.8, 200, w, 300),
         pygame.Rect(0, 400, WIDTH * 0.3, w),
         pygame.Rect(WIDTH * 0.3, 400, w, 200),
@@ -121,37 +119,121 @@ def build_maze():
         pygame.Rect(WIDTH * 0.55, 250, w, 200),
     ]
     return walls
+def build_maze2():
+    w = 20
+    walls = [
+         pygame.Rect(0, 500, WIDTH * 0.6, w),
+         pygame.Rect(1500, 0, w, HEIGHT * 0.5),
+         
+         
+    ]
+    return walls
+
 
 
 LEVELS = [
-    {
-        "walls": build_maze(),
+    { #level 1
+        "walls": build_maze1(),
         "start": (60, 60),
         "end": pygame.Rect(WIDTH - 100, HEIGHT - 100, 70, 70),
         "time_limit": 30,
     },
-    # add more level dicts here later
+    
+    {#level 2
+        "walls": build_maze2(),
+        "start": (60,60),
+        "end": pygame.Rect(WIDTH - 100, HEIGHT - 100, 70 , 70),
+        "time_limit": 25,
+
+
+
+    },
+    
+    None,  # level 3 - not made yet
+    None,  # level 4 - not made yet
+    None,  # level 5 - not made yet
+    None,  # level 6 - not made yet
 ]
 
 
 # ---------------- HOME SCREEN ----------------
+button_w, button_h = 320, 70
+survival_button = pygame.Rect(0, 0, button_w, button_h)
+survival_button.center = (WIDTH // 2, HEIGHT // 2)
+
+levels_button = pygame.Rect(0, 0, button_w, button_h)
+levels_button.center = (WIDTH // 2, HEIGHT // 2 + 100)
+
+
+def draw_button(rect, text, base_color, hover_color):
+    mouse_pos = pygame.mouse.get_pos()
+    color = hover_color if rect.collidepoint(mouse_pos) else base_color
+    pygame.draw.rect(screen, color, rect, border_radius=12)
+    pygame.draw.rect(screen, (255, 255, 255), rect, width=2, border_radius=12)
+    label = menu_font.render(text, True, (255, 255, 255))
+    label_rect = label.get_rect(center=rect.center)
+    screen.blit(label, label_rect)
+
+
 def draw_home():
     screen.fill((30, 30, 30))
     title = title_font.render("ball", True, (0, 200, 255))
     title_rect = title.get_rect(center=(WIDTH // 2, HEIGHT // 3))
     screen.blit(title, title_rect)
 
-    survival_text = menu_font.render("1 - Survival Mode", True, (255, 255, 255))
-    survival_rect = survival_text.get_rect(center=(WIDTH // 2, HEIGHT // 2))
-    screen.blit(survival_text, survival_rect)
-
-    levels_text = menu_font.render("2 - Levels Mode", True, (255, 255, 255))
-    levels_rect = levels_text.get_rect(center=(WIDTH // 2, HEIGHT // 2 + 60))
-    screen.blit(levels_text, levels_rect)
+    draw_button(survival_button, "Survival Mode", (0, 130, 160), (0, 170, 210))
+    draw_button(levels_button, "Levels Mode", (0, 130, 160), (0, 170, 210))
 
     hint_text = menu_font.render("Esc - Quit", True, (150, 150, 150))
-    hint_rect = hint_text.get_rect(center=(WIDTH // 2, HEIGHT // 2 + 150))
+    hint_rect = hint_text.get_rect(center=(WIDTH // 2, HEIGHT // 2 + 190))
     screen.blit(hint_text, hint_rect)
+
+
+# ---------------- LEVEL SELECT SCREEN ----------------
+level_buttons = []
+cols = 3
+box_size = 140
+gap = 30
+grid_w = cols * box_size + (cols - 1) * gap
+start_x = WIDTH // 2 - grid_w // 2
+start_y = HEIGHT // 2 - box_size - gap // 2
+
+for i in range(len(LEVELS)):
+    row = i // cols
+    col = i % cols
+    rect = pygame.Rect(0, 0, box_size, box_size)
+    rect.x = start_x + col * (box_size + gap)
+    rect.y = start_y + row * (box_size + gap)
+    level_buttons.append(rect)
+
+back_button = pygame.Rect(0, 0, 200, 55)
+back_button.center = (WIDTH // 2, start_y + 2 * (box_size + gap) + 60)
+
+
+def draw_level_select():
+    screen.fill((30, 30, 30))
+    title = title_font.render("SELECT LEVEL", True, (0, 200, 255))
+    title_rect = title.get_rect(center=(WIDTH // 2, HEIGHT // 6))
+    screen.blit(title, title_rect)
+
+    mouse_pos = pygame.mouse.get_pos()
+    for i, rect in enumerate(level_buttons):
+        unlocked = LEVELS[i] is not None
+        if unlocked:
+            hovering = rect.collidepoint(mouse_pos)
+            color = (0, 170, 210) if hovering else (0, 130, 160)
+        else:
+            color = (60, 60, 60)
+
+        pygame.draw.rect(screen, color, rect, border_radius=12)
+        pygame.draw.rect(screen, (255, 255, 255), rect, width=2, border_radius=12)
+
+        label_text = str(i + 1) if unlocked else "-"
+        label = font.render(label_text, True, (255, 255, 255) if unlocked else (110, 110, 110))
+        label_rect = label.get_rect(center=rect.center)
+        screen.blit(label, label_rect)
+
+    draw_button(back_button, "Back", (140, 30, 30), (180, 40, 40))
 
 
 # ---------------- SURVIVAL MODE SETUP ----------------
@@ -201,16 +283,17 @@ while running:
             if event.key == pygame.K_ESCAPE:
                 if state == STATE_HOME:
                     running = False
+                elif state == STATE_LEVELS:
+                    state = STATE_LEVEL_SELECT
                 else:
-                    state = STATE_HOME  # go back to menu
+                    state = STATE_HOME
 
             elif state == STATE_HOME:
                 if event.key == pygame.K_1:
                     reset_survival()
                     state = STATE_SURVIVAL
                 elif event.key == pygame.K_2:
-                    reset_level(0)
-                    state = STATE_LEVELS
+                    state = STATE_LEVEL_SELECT
 
             elif state == STATE_SURVIVAL:
                 if event.key == pygame.K_r and s_game_over:
@@ -221,7 +304,21 @@ while running:
                     reset_level(l_level_index)
 
         elif event.type == pygame.MOUSEBUTTONDOWN:
-            if state == STATE_SURVIVAL and not s_game_over:
+            if state == STATE_HOME:
+                if survival_button.collidepoint(event.pos):
+                    reset_survival()
+                    state = STATE_SURVIVAL
+                elif levels_button.collidepoint(event.pos):
+                    state = STATE_LEVEL_SELECT
+            elif state == STATE_LEVEL_SELECT:
+                if back_button.collidepoint(event.pos):
+                    state = STATE_HOME
+                else:
+                    for i, rect in enumerate(level_buttons):
+                        if rect.collidepoint(event.pos) and LEVELS[i] is not None:
+                            reset_level(i)
+                            state = STATE_LEVELS
+            elif state == STATE_SURVIVAL and not s_game_over:
                 s_player.kick(event.pos)
             elif state == STATE_LEVELS and not l_game_over:
                 l_player.kick(event.pos)
@@ -229,6 +326,9 @@ while running:
     # ---------------- HOME ----------------
     if state == STATE_HOME:
         draw_home()
+
+    elif state == STATE_LEVEL_SELECT:
+        draw_level_select()
 
     # ---------------- SURVIVAL ----------------
     elif state == STATE_SURVIVAL:
@@ -239,7 +339,7 @@ while running:
             if s_player.hit_screen_edge():
                 s_game_over = True
 
-            s_spawn_timer += 5
+            s_spawn_timer +=5
             current_interval = max(15, s_spawn_interval - int(elapsed))  # ramps up difficulty
             if s_spawn_timer >= current_interval:
                 s_spawn_timer = 0
@@ -306,7 +406,7 @@ while running:
             text = font.render(msg, True, (255, 255, 255))
             rect = text.get_rect(center=(WIDTH // 2, HEIGHT // 2 - 40))
             screen.blit(text, rect)
-            hint = menu_font.render("R - Retry    Esc - Menu", True, (200, 200, 200))
+            hint = menu_font.render("R - Retry    Esc - Level Select", True, (200, 200, 200))
             hint_rect = hint.get_rect(center=(WIDTH // 2, HEIGHT // 2 + 30))
             screen.blit(hint, hint_rect)
 
